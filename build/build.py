@@ -64,7 +64,7 @@ def header(active):
     return f'''<a class="skip-link" href="#main">Skip to main content</a>
 <header class="site-header">
   <div class="container header-inner">
-    <a class="logo" href="index.html" aria-label="TPSL home"><img src="assets/img/tpsl-wordmark.svg" alt="TPSL" width="113" height="34"></a>
+    <a class="logo" href="index.html" aria-label="TPSL home"><img src="assets/img/tpsl-logo-full.png" alt="TPSL" width="291" height="132"></a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -81,7 +81,7 @@ def footer():
   <div class="container">
     <div class="footer-grid">
       <div class="footer-brand">
-        <img src="assets/img/tpsl-wordmark.svg" alt="TPSL" width="113" height="34">
+        <img src="assets/img/tpsl-logo-full.png" alt="TPSL" width="291" height="132">
         <p class="tag">Powering Payments. Enabling Possibilities.</p>
       </div>
       <div>
@@ -140,7 +140,7 @@ def page(filename, title, desc, active, body, noindex=False):
     ld = ""
     if filename == "index.html":
         ld = '<script type="application/ld+json">' + json.dumps({
-            "@context": "https://schema.org", "@type": "Organization", "name": "TPSL", "url": SITE + "/", "logo": SITE + "/assets/img/tpsl-wordmark.svg",
+            "@context": "https://schema.org", "@type": "Organization", "name": "TPSL", "url": SITE + "/", "logo": SITE + "/assets/img/tpsl-logo-full.png",
             "slogan": "Powering Payments. Enabling Possibilities.",
             "address": {"@type": "PostalAddress", "streetAddress": "Raiaskaran Tech Park, Tower 1, 2nd Floor, Phase 2, Sakinaka, M.V. Road, Andheri East",
                         "addressLocality": "Mumbai", "postalCode": "400072", "addressRegion": "Maharashtra", "addressCountry": "IN"},
@@ -155,6 +155,10 @@ def page(filename, title, desc, active, body, noindex=False):
 <meta name="description" content="{desc}">
 {'<meta name="robots" content="noindex">' if noindex else ''}
 <link rel="canonical" href="{canonical}">
+<link rel="icon" href="assets/img/tpsl-favicon.ico" sizes="any">
+<link rel="icon" href="assets/img/tpsl-favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="assets/img/tpsl-favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/img/tpsl-apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TPSL">
 <meta property="og:title" content="{full_title}">

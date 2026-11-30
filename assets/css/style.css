@@ -702,11 +702,11 @@ img, video, svg { max-width: 100%; }
 .page-hero.no-lead::after { top: -140px; }
 @media (max-width: 900px) { .page-hero.no-lead { padding: 32px 0 28px; } }
 
-/* TPSL wordmark (20-11-26) */
+/* TPSL logo: hexagon mark + tpsl (30-11-26) */
 .logo { flex-shrink: 0; }
-.logo img { height: 28px; width: auto; display: block; }
-.footer-brand img { height: 30px; width: auto; display: block; margin-bottom: 14px; }
-@media (max-width: 640px) { .logo img { height: 24px; } }
+.logo img { height: 54px; width: auto; display: block; }
+.footer-brand img { height: 60px; width: auto; display: block; margin-bottom: 14px; }
+@media (max-width: 640px) { .logo img { height: 44px; } }
 
 /* VAS photos: keep the people in frame when the photo is cropped to the text height */
 img.photo.photo-transit { object-position: 62% 50%; }
