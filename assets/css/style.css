@@ -711,3 +711,24 @@ img, video, svg { max-width: 100%; }
 /* VAS photos: keep the people in frame when the photo is cropped to the text height */
 img.photo.photo-transit { object-position: 62% 50%; }
 img.photo.photo-embedded { object-position: 30% 50%; }
+
+/* PDF viewer pages (docs/*.html): TPSL tab title + favicon around each PDF (01-12-26) */
+body.pdf-viewer { margin: 0; height: 100vh; display: flex; flex-direction: column; background: #fff; }
+.pdfv-bar { display: flex; align-items: center; gap: 20px; padding: 10px 24px; border-bottom: 1px solid #E9E4DF; background: #fff; flex-shrink: 0; }
+.pdfv-logo img { height: 44px; width: auto; display: block; }
+.pdfv-title { flex: 1; margin: 0; font-size: 1.05rem; line-height: 1.3; }
+.pdfv-actions { display: flex; gap: 10px; flex-shrink: 0; }
+.pdfv-main { flex: 1; min-height: 0; display: flex; }
+.pdfv-frame { flex: 1; width: 100%; border: 0; display: block; }
+.pdfv-mobile { display: none; }
+@media (max-width: 900px) {
+  body.pdf-viewer { height: auto; min-height: 100vh; }
+  .pdfv-bar { flex-wrap: wrap; padding: 12px 16px; gap: 12px; }
+  .pdfv-logo img { height: 38px; }
+  .pdfv-title { display: none; }
+  .pdfv-actions { display: none; }
+  .pdfv-frame { display: none; }
+  .pdfv-mobile { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 28px 16px; }
+  .pdfv-mobile p { margin: 0; font-weight: 600; }
+  .pdfv-mobile span { font-weight: 400; color: #5F6B7A; font-size: .9rem; }
+}
