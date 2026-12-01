@@ -35,7 +35,7 @@ DEPLOYMENT_AND_DNS.md        Hosting, DNS, SSL and go-live requirements for TPSL
 ## RBI / privacy & security alignment
 - The Privacy Policy follows the section structure of the RBI website privacy policy: information collected (provided directly, analytics, cookies, log files, device identifiers), how it is used, sharing (no rent/sale), storage and processing in India, retention, and contact. It adds DPDP Act 2023 rights and a Grievance Officer.
 - There are no third-party trackers, analytics, fonts or CDNs. All assets are self-hosted, which makes a strict Content-Security-Policy possible.
-- The enquiry form asks for explicit consent and states the purpose. It warns users not to share card/PIN/OTP, rejects card-number-like input, and has a honeypot, rate limiting and same-origin checks. Nothing is stored; enquiries are emailed.
+- The enquiry form asks for explicit consent and states the purpose. It warns users not to share card/PIN/OTP, rejects card-number-like input, and has a honeypot, rate limiting and same-origin checks. Each enquiry is saved to the MySQL table `enquiries` and emailed (see server-config/tpsl-db-config.sample.php).
 - The cookie notice reflects actual behaviour: only essential local storage is used.
 - Fraud-safety messaging appears on every page, along with the 1930 and cybercrime.gov.in references.
 - Accessibility: skip link, keyboard-navigable menus, ARIA labels, visible focus, reduced-motion support, and a text size / contrast / link underline panel (GIGW / WCAG-friendly).

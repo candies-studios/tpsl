@@ -98,7 +98,7 @@ If TPSL would rather the form send through its existing Microsoft 365 / Google W
 |---|---|
 | Environment | Public cloud IaaS (dedicated VM), India region. Can also run on TPSL on-premises. |
 | Architecture | Visitor → Cloudflare (WAF/CDN/TLS) → nginx on VM (TLS) → static files; `enquiry.php` → SMTP relay |
-| Data stored | None. Form submissions are emailed, not stored. A short-lived hashed rate-limit counter is the only thing written to disk. |
+| Data stored | Enquiry-form submissions, in a MySQL database on the hosting server (table `enquiries`), and emailed to TPSL. Database login is kept outside the web root in `tpsl-db-config.php`. |
 | Third-party scripts | None. Fonts and images are self-hosted, and there are no analytics or trackers. |
 | Inbound firewall | 443/TCP and 80/TCP (redirect + ACME only). With Option A, restrict 80/443 to **Cloudflare IP ranges only** (https://www.cloudflare.com/ips/). 22/TCP only from TPSL/vendor admin IPs or VPN. |
 | Outbound | 587/TCP to the SMTP relay, 443 for OS updates |

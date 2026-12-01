@@ -2,16 +2,22 @@
 /**
  * TPSL website — enquiry form handler.
  *
- * Requirements: PHP 8.1+ with a working mail transport (sendmail/postfix relay
- * or an SMTP relay configured in php.ini). Nothing is stored on disk except a
- * short-lived rate-limit counter (hashed IP) in the system temp directory.
+ * Every valid enquiry is (1) saved to a MySQL database and (2) emailed.
+ * The visitor sees "thank you" if at least one of the two succeeds, so an
+ * enquiry is never lost because of a mail problem.
  *
- * CONFIGURE the three constants below before go-live.
+ * Database login details are NOT kept in this file. They are read from
+ * tpsl-db-config.php, placed in the cPanel home folder (one level above
+ * public_html), where the web can't reach it. See tpsl-db-config.sample.php.
+ *
+ * Requirements: PHP 8.1+ with PDO MySQL (standard on cPanel) and mail().
+ *
+ * CONFIGURE the constants below before go-live.
  */
 
 declare(strict_types=1);
 
-const RECIPIENTS    = ['sales@tpsl.in'];            // TODO: mailbox(es) that should receive enquiries
+const RECIPIENTS    = ['sales@tpsl.in'];            // fallback only: set 'recipients' in tpsl-db-config.php
 const FROM_ADDRESS  = 'no-reply@tpsl.in';           // TODO: must be a sender allowed by tpsl.in SPF/DKIM
 const ALLOWED_HOSTS = ['www.tpsl.in', 'tpsl.in', 'dg4.335.mytemp.website'];   // live + cPanel preview address
 const MAX_PER_HOUR  = 5;                             // submissions per IP per hour
@@ -107,14 +113,87 @@ if (preg_match('/\b(?:\d[ -]?){13,19}\b/', $message)) {
     respond(false, 'For your security, please do not include card or account numbers in your message.', 422);
 }
 
+$submittedAt = gmdate('Y-m-d H:i:s');
+$source = mb_substr(oneLine((string)parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH)), 0, 120);
+
+/* ---------- Private settings (database login, mailbox) ---------- */
+function settings(): array
+{
+    static $cfg = null;
+    if ($cfg !== null) return $cfg;
+    foreach ([dirname(__DIR__, 2), dirname(__DIR__)] as $dir) {   // /home/<user>/  then  /home/<user>/public_html/
+        $file = $dir . '/tpsl-db-config.php';
+        if (is_file($file)) {
+            $loaded = require $file;
+            return $cfg = is_array($loaded) ? $loaded : [];
+        }
+    }
+    error_log('TPSL enquiry: tpsl-db-config.php not found');
+    return $cfg = [];
+}
+
+/* ---------- 1. Save to the database ---------- */
+function db(): ?PDO
+{
+    $cfg = settings();
+    if (empty($cfg['name']) || empty($cfg['user'])) {
+        return null;
+    }
+    try {
+        $pdo = new PDO(
+            'mysql:host=' . ($cfg['host'] ?? 'localhost') . ';dbname=' . $cfg['name'] . ';charset=utf8mb4',
+            $cfg['user'],
+            $cfg['pass'],
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false, PDO::ATTR_TIMEOUT => 5]
+        );
+        $pdo->exec("CREATE TABLE IF NOT EXISTS enquiries (
+            id            INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            submitted_at  DATETIME     NOT NULL COMMENT 'UTC',
+            full_name     VARCHAR(100) NOT NULL,
+            company       VARCHAR(150) NOT NULL,
+            email         VARCHAR(150) NOT NULL,
+            phone         VARCHAR(16)  NOT NULL,
+            enquiry_type  VARCHAR(80)  NOT NULL,
+            message       TEXT         NOT NULL,
+            source_page   VARCHAR(120) NULL,
+            consent       TINYINT(1)   NOT NULL DEFAULT 1,
+            email_sent    TINYINT(1)   NOT NULL DEFAULT 0,
+            status        ENUM('new','contacted','closed') NOT NULL DEFAULT 'new',
+            KEY idx_submitted (submitted_at),
+            KEY idx_status (status)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        return $pdo;
+    } catch (Throwable $e) {
+        error_log('TPSL enquiry: database connection failed: ' . $e->getMessage());
+        return null;
+    }
+}
+
+$pdo = db();
+$enquiryId = null;
+if ($pdo) {
+    try {
+        $stmt = $pdo->prepare('INSERT INTO enquiries
+            (submitted_at, full_name, company, email, phone, enquiry_type, message, source_page, consent)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)');
+        $stmt->execute([$submittedAt, $name, $company, $email, $phone, $type, $message, $source ?: null]);
+        $enquiryId = (int)$pdo->lastInsertId();
+    } catch (Throwable $e) {
+        error_log('TPSL enquiry: database insert failed: ' . $e->getMessage());
+    }
+}
+
+/* ---------- 2. Email the enquiry ---------- */
+$ref = $enquiryId ? "Reference:    #{$enquiryId}\n" : '';
 $body = "New website enquiry\n"
       . "-------------------\n"
+      . $ref
       . "Name:         {$name}\n"
       . "Company:      {$company}\n"
       . "Email:        {$email}\n"
       . "Phone:        {$phone}\n"
       . "Enquiry type: {$type}\n"
-      . "Submitted:    " . gmdate('Y-m-d H:i:s') . " UTC\n\n"
+      . "Submitted:    {$submittedAt} UTC\n\n"
       . "Message:\n{$message}\n";
 
 $headers = [
@@ -124,11 +203,23 @@ $headers = [
     'X-Mailer: TPSL-Website',
 ];
 
-$subject = '=?UTF-8?B?' . base64_encode('Website enquiry: ' . $type . ' – ' . $company) . '?=';
-$sent = mail(implode(',', RECIPIENTS), $subject, $body, implode("\r\n", $headers), '-f' . FROM_ADDRESS);
+$subject = '=?UTF-8?B?' . base64_encode('Website enquiry' . ($enquiryId ? " #{$enquiryId}" : '') . ': ' . $type . ' – ' . $company) . '?=';
+$recipients = !empty(settings()['recipients']) ? (array)settings()['recipients'] : RECIPIENTS;
+$sent = @mail(implode(',', $recipients), $subject, $body, implode("\r\n", $headers), '-f' . FROM_ADDRESS);
+
+if ($sent && $pdo && $enquiryId) {
+    try {
+        $pdo->prepare('UPDATE enquiries SET email_sent = 1 WHERE id = ?')->execute([$enquiryId]);
+    } catch (Throwable $e) {
+        error_log('TPSL enquiry: could not mark email_sent: ' . $e->getMessage());
+    }
+}
 
 if (!$sent) {
-    error_log('TPSL enquiry: mail() failed');
+    error_log('TPSL enquiry: mail() failed' . ($enquiryId ? " (saved as #{$enquiryId})" : ''));
+}
+
+if (!$sent && !$enquiryId) {
     respond(false, 'We could not submit your enquiry right now. Please try again or write to us directly.', 500);
 }
 
