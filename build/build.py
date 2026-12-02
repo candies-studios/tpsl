@@ -616,8 +616,52 @@ def pdf_meta(path):
 def pdf_row(title, path):
     return (f'<li><div class="doc-title">{ICON["doc"]}<div><strong>{title}</strong>'
             f'<div class="doc-meta">{pdf_meta(path)}</div></div></div>'
-            f'<a class="btn btn-outline" href="{path}" target="_blank" rel="noopener" '
+            f'<a class="btn btn-outline" href="{pdf_viewer(title, path)}" target="_blank" rel="noopener" '
             f'aria-label="View {title} (PDF, opens in a new tab)">View PDF</a></li>')
+
+
+def pdf_viewer(title, path):
+    """Small TPSL page that shows the PDF in a frame, so the browser tab carries the TPSL
+    favicon and title (a bare PDF tab can't show a favicon on every host). Returns its URL."""
+    slug = os.path.splitext(os.path.basename(path))[0]
+    href = f"docs/{slug}.html"
+    plain = re.sub(r"<[^>]+>", "", title).replace("&amp;", "&")
+    os.makedirs(os.path.join(OUT, "docs"), exist_ok=True)
+    pdf = "../" + path
+    html = f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} | TPSL</title>
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="../assets/img/tpsl-favicon.ico" sizes="any">
+<link rel="icon" href="../assets/img/tpsl-favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="../assets/img/tpsl-favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="../assets/img/tpsl-apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="pdf-viewer">
+<header class="pdfv-bar">
+  <a class="pdfv-logo" href="../index.html" aria-label="TPSL home"><img src="../assets/img/tpsl-logo-full.png" alt="TPSL" width="291" height="132"></a>
+  <h1 class="pdfv-title">{title}</h1>
+  <div class="pdfv-actions">
+    <a class="btn btn-outline" href="../resources.html">All Resources</a>
+    <a class="btn btn-primary" href="{pdf}" download>Download PDF</a>
+  </div>
+</header>
+<main class="pdfv-main">
+  <iframe class="pdfv-frame" src="{pdf}#view=FitH" title="{title} (PDF)"></iframe>
+  <div class="pdfv-mobile">
+    <p>{title}<br><span>{pdf_meta(path)}</span></p>
+    <a class="btn btn-primary" href="{pdf}">Open PDF</a>
+  </div>
+</main>
+</body>
+</html>
+'''
+    open(os.path.join(OUT, href), "w").write(html)
+    return href
 
 
 DOC_GROUPS = [
@@ -693,7 +737,7 @@ privacy_sections = [
 <p>This policy covers the Website only. Payment transactions processed through TPSL's products are governed by the terms and privacy notices that apply to those services and by the merchant or bank through which you transact.</p>
 <p>By using the Website you acknowledge this policy. Where we rely on your consent (for example, when you submit an enquiry), we ask for it clearly and you may withdraw it at any time.</p>'''),
     ("collect", "1. Information We Collect", '''<h3>Information you provide directly</h3>
-<p>When you submit an enquiry through the contact form we collect your full name, company name, business email address, contact number, the nature of your enquiry and your message. Each enquiry is saved in a secured database on our website hosting server and sent by email to our team, so that we can respond and keep a record of it. When you write to our support or grievance mailboxes we receive the details you choose to include.</p>
+<p>When you submit an enquiry through the contact form we collect your full name, company name, business email address, contact number, the nature of your enquiry and your message. Each enquiry is saved in a secured database on our website hosting server, recorded as a lead in our customer relationship management system (Zoho CRM) and sent by email to our team, so that we can respond and keep a record of it. When you write to our support or grievance mailboxes we receive the details you choose to include.</p>
 <p>Please do not send card numbers, PIN, CVV, OTP, passwords or bank account credentials through the Website or by email. TPSL will never ask you for them.</p>
 <h3>Analytics information</h3>
 <p>The Website does not currently use third-party analytics or advertising tools. If we introduce analytics in future, it will be used only to measure traffic and usage trends in aggregated form so that individual users cannot be identified, and this policy will be updated before it is enabled.</p>
@@ -712,7 +756,7 @@ privacy_sections = [
 <p>We do not use your information for automated decision-making, and we do not send you promotional communications unless you have asked us to.</p>'''),
     ("sharing", "3. Sharing of Your Information", '''<p>We will not rent or sell your information to third parties.</p>
 <p>We may share your information with:</p>
-<ul><li><strong>Group entities and service providers</strong> that help us operate the Website and respond to enquiries (for example, hosting, email and IT support providers). They may access your information only to perform these tasks on our behalf and are bound by obligations of confidentiality and security consistent with this policy.</li>
+<ul><li><strong>Group entities and service providers</strong> that help us operate the Website and respond to enquiries (for example, hosting, email, customer relationship management (Zoho CRM) and IT support providers). They may access your information only to perform these tasks on our behalf and are bound by obligations of confidentiality and security consistent with this policy.</li>
 <li><strong>Regulators, courts and law enforcement</strong> where we believe in good faith that disclosure is required by law, regulation or legal process, or is necessary to detect, prevent or respond to fraud, illegal activity, security issues, or to protect the rights, property or safety of TPSL, our customers or the public.</li></ul>'''),
     ("store", "4. How We Store Your Information", '''<h3>Storage and processing</h3>
 <p>Information collected through the Website is stored and processed on servers located in India. We use reasonable security practices and procedures, including encryption of data in transit (HTTPS/TLS), access controls and security monitoring, to protect your information. However, no method of transmission over the internet or electronic storage is completely secure, and we cannot guarantee absolute security.</p>
@@ -760,7 +804,7 @@ legal("disclaimer.html", "Disclaimer", "Disclaimer for the TPSL website.", "Impo
 
 # =========================================================================== utility pages
 page("thank-you.html", "Thank You", "Your enquiry has been received.", "", page_hero([("Thank You", None)], "Enquiry received", "Thank you for contacting TPSL",
-     "Your enquiry has been received and our team will get in touch with you shortly.") + '<section class="section-sm"><div class="container"><a class="btn btn-primary" href="index.html">Back to Home</a></div></section>', noindex=True)
+     "Your enquiry has been submitted successfully. Our team will review your request and get in touch with you shortly. We appreciate your interest in TPSL.") + '<section class="section-sm"><div class="container"><a class="btn btn-primary" href="index.html">Back to Home</a></div></section>', noindex=True)
 page("404.html", "Page Not Found", "The page you are looking for could not be found.", "", page_hero([("Page not found", None)], "Error 404", "We couldn't find that page",
      "The page may have moved or no longer exists.") + '<section class="section-sm"><div class="container"><a class="btn btn-primary" href="index.html">Go to Home</a> <a class="btn btn-outline" href="contact.html">Contact Us</a></div></section>', noindex=True)
 

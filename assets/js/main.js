@@ -165,7 +165,7 @@
           if (data && data.ok) {
             form.reset();
             status.className = "form-status ok";
-            status.textContent = "Thank you. Your enquiry has been received and our team will get in touch with you shortly.";
+            status.textContent = (data && data.message) || "Thank you for contacting TPSL! Your enquiry has been submitted successfully. Our team will review your request and get in touch with you shortly. We appreciate your interest in TPSL.";
           } else {
             status.className = "form-status err";
             status.textContent = (data && data.message) || "We could not submit your enquiry right now. Please try again or write to us directly.";
