@@ -609,7 +609,11 @@ def pdf_meta(path):
     full = os.path.join(OUT, path)
     size = os.path.getsize(full)
     size_txt = f"{size / 1048576:.1f} MB" if size >= 1048576 else f"{round(size / 1024)} KB"
-    pages = len(re.findall(rb"/Type\s*/Page[^s]", open(full, "rb").read()))
+    try:                                    # reads compressed (object-stream) PDFs too
+        import pypdf
+        pages = len(pypdf.PdfReader(full).pages)
+    except Exception:
+        pages = len(re.findall(rb"/Type\s*/Page[^s]", open(full, "rb").read()))
     return f"PDF · {pages} page{'s' if pages != 1 else ''} · {size_txt}" if pages else f"PDF · {size_txt}"
 
 
@@ -673,6 +677,7 @@ DOC_GROUPS = [
         ("Refund Policy", "assets/docs/gtc/refund-policy.pdf"),
         ("Ombudsman Scheme", "assets/docs/gtc/ombudsman-scheme.pdf"),
         ("Website Privacy Notice", "assets/docs/gtc/website-privacy-notice.pdf"),
+        ("Corporate Social Responsibility (CSR) Policy", "assets/docs/gtc/csr-policy.pdf"),
     ]),
     ("stc", "Special Terms &amp; Conditions", [
         ("Special Terms and Conditions – POS Transactions", "assets/docs/stc/special-terms-pos-transactions.pdf"),
